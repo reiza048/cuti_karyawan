@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>CutiApp - User</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container-fluid">
+    <span class="navbar-brand">CutiApp - User</span>
+    <div><button class="btn btn-outline-light" onclick="logout()">Logout</button></div>
+  </div>
+</nav>
+
+<div class="container py-4">
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card p-3 mb-3">
+        <h5>Ajukan Cuti</h5>
+        <form id="cutiForm">
+          <div class="mb-2"><label>Tanggal Mulai</label><input id="mulai" class="form-control" type="date"></div>
+          <div class="mb-2"><label>Tanggal Selesai</label><input id="selesai" class="form-control" type="date"></div>
+          <div class="mb-2"><label>Alasan</label><textarea id="alasan" class="form-control"></textarea></div>
+          <div class="d-grid"><button class="btn btn-primary">Kirim</button></div>
+        </form>
+        <div id="msg" class="mt-2"></div>
+      </div>
+
+      <div class="card p-3">
+        <h5>Kehadiran</h5>
+        <div class="mb-2">
+          <button class="btn btn-success" onclick="checkin()">Check In</button>
+          <button class="btn btn-danger" onclick="checkout()">Check Out</button>
+        </div>
+        <div id="attMsg"></div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card p-3 mb-3">
+        <h5>Riwayat Pengajuan</h5>
+        <table class="table table-sm"><thead><tr><th>#</th><th>Mulai</th><th>Selesai</th><th>Status</th></tr></thead>
+        <tbody id="riwayat"></tbody></table>
+      </div>
+
+      <div class="card p-3">
+        <h5>Profil / Pengaturan</h5>
+        <div id="profile"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+if(!token) window.location = '/static/index.html';
+
+async function authFetch(url, opts){
+  opts = opts || {};
+  opts.headers = opts.headers || {};
+  opts.headers['Authorization'] = 'Bearer ' + token;
+  return fetch(url, opts);
+}
+
+function logout(){ localStorage.clear(); window.location = '/static/index.html'; }
+
+document.getElementById('cutiForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const res = await authFetch('/api/cuti/apply', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      mulai: document.getElementById('mulai').value,
+      selesai: document.getElementById('selesai').value,
+      alasan: document.getElementById('alasan').value
+    })
+  });
+  const j = await res.json();
+  document.getElementById('msg').innerText = j.message || j.error;
+  loadCuti();
+});
+
+async function loadCuti(){
+  const res = await authFetch('/api/cuti/my');
+  const data = await res.json();
+  let html = '';
+  data.forEach((r,i)=> html += `<tr><td>${i+1}</td><td>${r.tanggal_mulai}</td><td>${r.tanggal_selesai}</td><td>${r.status}</td></tr>`);
+  document.getElementById('riwayat').innerHTML = html;
+}
+async function loadProfile(){
+  const res = await authFetch('/api/users');
+  const data = await res.json();
+  document.getElementById('profile').innerText = JSON.stringify(data[0] || {}, null, 2);
+}
+
+async function checkin(){
+  const res = await authFetch('/api/attendance/checkin', {method:'POST'});
+  const j = await res.json();
+  document.getElementById('attMsg').innerText = j.message || j.error;
+}
+async function checkout(){
+  const res = await authFetch('/api/attendance/checkout', {method:'POST'});
+  const j = await res.json();
+  document.getElementById('attMsg').innerText = j.message || j.error;
+}
+
+loadCuti(); loadProfile();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+flask
+flask-cors
+pyjwt
+mysql-connector-python
+werkzeug
